@@ -11,15 +11,8 @@ public class FriendlyCommunityClient(
 ) {
     private val endpoint: FriendlyEndpoint = endpoint / "community"
 
-    @Serializable
-    private data class PostRequestBody(
-        val text: CommunityPostTextSerializable,
-        val replyTo: CommunityPostDescriptorSerializable?,
-        val continueThread: Boolean,
-    )
-
     public sealed interface PostResult {
-        public fun orThrow(): CommunityPostDescriptor
+        public fun orThrow(): CommunityPostDetails.Plain
 
         public data class IOError(val cause: Exception) : PostResult {
             override fun orThrow(): Nothing = error("$this")
@@ -33,26 +26,22 @@ public class FriendlyCommunityClient(
         public data object NotFound : PostResult {
             override fun orThrow(): Nothing = error("$this")
         }
-        public data class Success(val descriptor: CommunityPostDescriptor) :
+        public data class EntityNotAllowed(
+            val notAllowed: RichEntityNotAllowed,
+        ) : PostResult {
+            override fun orThrow(): Nothing = error("$this")
+        }
+        public data class Success(val details: CommunityPostDetails.Plain) :
             PostResult {
-            override fun orThrow(): CommunityPostDescriptor = descriptor
+            override fun orThrow(): CommunityPostDetails.Plain = details
         }
     }
 
     public suspend fun post(
         authorization: Authorization,
-        text: CommunityPostText,
-        replyTo: CommunityPostDescriptor? = null,
-        continueThread: Boolean = false,
+        payload: CommunityPostPayload,
     ): PostResult {
-        if (continueThread) {
-            require(replyTo != null) { "Can't continue thread if not replying" }
-        }
-        val requestBody = PostRequestBody(
-            text = text.serializable(),
-            replyTo = replyTo?.serializable(),
-            continueThread = continueThread,
-        )
+        val requestBody = payload.serializable()
         val request = httpClient.safeHttpRequest(endpoint.string) {
             method = Post
             authorization(authorization)
@@ -63,13 +52,21 @@ public class FriendlyCommunityClient(
             is ServerError -> return PostResult.ServerError
             is Success -> request.response
         }
-        val responseBody = when (response.status) {
-            NotFound -> return PostResult.NotFound
-            Unauthorized -> return PostResult.Unauthorized
-            OK -> response.body<CommunityPostDescriptorSerializable>()
+        return when (response.status) {
+            NotFound -> PostResult.NotFound
+            Unauthorized -> PostResult.Unauthorized
+            Conflict -> {
+                val responseBody =
+                    response.body<RichEntityNotAllowedSerializable>()
+                PostResult.EntityNotAllowed(responseBody.typed())
+            }
+            OK -> {
+                val responseBody =
+                    response.body<CommunityPostDetailsSerializable.Plain>()
+                PostResult.Success(responseBody.typed())
+            }
             else -> error("Unknown status code")
         }
-        return PostResult.Success(responseBody.typed())
     }
 
     public sealed interface Details2Result {
@@ -404,7 +401,7 @@ public class FriendlyCommunityClient(
 
     @Serializable
     private data class EditRequestBody(
-        val text: FieldSerializable<CommunityPostTextSerializable>?,
+        val rich: FieldSerializable<CommunityPostRichPayloadSerializable>?,
     )
 
     public sealed interface EditResult {
@@ -430,11 +427,11 @@ public class FriendlyCommunityClient(
     public suspend fun edit(
         authorization: Authorization,
         id: CommunityPostId,
-        text: Field<CommunityPostText>?,
+        rich: Field<CommunityPostRichPayload>?,
     ): EditResult {
         val endpoint = endpoint / id.long.toString() / "edit"
         val requestBody = EditRequestBody(
-            text = text?.serializable { value -> value.serializable() },
+            rich = rich?.serializable { value -> value.serializable() },
         )
         val request = httpClient.safeHttpRequest(endpoint.string) {
             method = Post

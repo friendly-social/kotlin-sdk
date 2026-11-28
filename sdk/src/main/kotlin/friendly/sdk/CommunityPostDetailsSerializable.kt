@@ -22,7 +22,7 @@ public sealed interface CommunityPostDetailsSerializable {
         override val instant: Instant,
         override val replyPreviews: List<UserDetailsSerializable>,
         override val newUnreadId: CommunityPostIdSerializable?,
-        val text: CommunityPostTextSerializable,
+        val rich: RichDetailsSerializable,
         val owner: UserDetailsSerializable,
         val edited: Boolean,
     ) : CommunityPostDetailsSerializable {
@@ -35,7 +35,7 @@ public sealed interface CommunityPostDetailsSerializable {
                     preview.typed()
                 },
                 newUnreadId = newUnreadId?.typed(),
-                text = text.typed(),
+                rich = rich.typed(),
                 owner = owner.typed(),
                 edited = edited,
             )

@@ -202,10 +202,7 @@ public class FriendlyActivityClient(
         }
     }
 
-    public suspend fun readAll(
-        authorization: Authorization,
-        id: ActivityId,
-    ): ReadAllResult {
+    public suspend fun readAll(authorization: Authorization): ReadAllResult {
         val endpoint = endpoint / "read" / "all"
         val request = httpClient.safeHttpRequest(endpoint.string) {
             method = Post

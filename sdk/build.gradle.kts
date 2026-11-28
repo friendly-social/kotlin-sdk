@@ -35,6 +35,7 @@ dependencies {
     api(libs.ktor.client.content.negotiation)
     api(libs.ktor.client.serialization.json)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.commonmark)
 }
 
 mavenPublishing {

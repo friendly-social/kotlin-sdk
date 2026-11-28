@@ -1,7 +1,8 @@
 package friendly.sdk.examples
 
 import friendly.sdk.ActivityDetails
-import friendly.sdk.CommunityPostText
+import friendly.sdk.CommunityPostPayload
+import friendly.sdk.CommunityPostRichPayload
 import friendly.sdk.FriendlyActivityClient
 import friendly.sdk.Interest
 import friendly.sdk.InterestList
@@ -89,23 +90,35 @@ suspend fun activityReplyExample() {
     println()
     val post = client.community.post(
         authorization = poster,
-        text = CommunityPostText.orThrow("Hello, World!"),
-    ).orThrow()
+        payload = CommunityPostPayload(
+            rich = CommunityPostRichPayload.orThrow("Hello, World!"),
+        ),
+    ).orThrow().descriptor
     println("=== Post ===")
     println(post)
     println()
     val selfReply = client.community.post(
         authorization = poster,
-        text = CommunityPostText.orThrow("Self Reply!"),
-        replyTo = post,
+        payload = CommunityPostPayload(
+            rich = CommunityPostRichPayload.orThrow("Hello, World!"),
+            replyTo = CommunityPostPayload.ReplyTo(
+                post = post,
+                continueThread = false,
+            ),
+        ),
     ).orThrow()
     println("=== Self Reply ===")
     println(selfReply)
     println()
     val reply = client.community.post(
         authorization = replier,
-        text = CommunityPostText.orThrow("reply!"),
-        replyTo = post,
+        payload = CommunityPostPayload(
+            rich = CommunityPostRichPayload.orThrow("reply!"),
+            replyTo = CommunityPostPayload.ReplyTo(
+                post = post,
+                continueThread = false,
+            ),
+        ),
     ).orThrow()
     println("=== Reply ===")
     println(reply)
@@ -117,7 +130,7 @@ suspend fun activityReplyExample() {
     val first = activity.data.first()
     require(activity.data.size == 2)
     require(first is ActivityDetails.NewReply)
-    require(first.post.descriptor == reply)
+    require(first.post.descriptor == reply.descriptor)
     require(!first.isRead)
     println("=== Activity ===")
     println(activity)
@@ -165,8 +178,13 @@ suspend fun activityReplyExample() {
     println()
     val indirectReply = client.community.post(
         authorization = poster,
-        text = CommunityPostText.orThrow("indirect reply"),
-        replyTo = post,
+        payload = CommunityPostPayload(
+            rich = CommunityPostRichPayload.orThrow("indirect reply"),
+            replyTo = CommunityPostPayload.ReplyTo(
+                post = post,
+                continueThread = false,
+            ),
+        ),
     ).orThrow()
     println("=== Indirect Reply ===")
     println(indirectReply)

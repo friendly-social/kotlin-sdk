@@ -1,13 +1,17 @@
 package friendly.sdk.examples
 
 import friendly.sdk.Authorization
+import friendly.sdk.CommunityPostPayload
 import friendly.sdk.CommunityPostReply
-import friendly.sdk.CommunityPostText
+import friendly.sdk.CommunityPostRichPayload
 import friendly.sdk.CursorId
 import friendly.sdk.Field
+import friendly.sdk.FriendlyCommunityClient
 import friendly.sdk.Interest
 import friendly.sdk.InterestList
 import friendly.sdk.Nickname
+import friendly.sdk.RichEntityId
+import friendly.sdk.RichPayload
 import friendly.sdk.UserDescription
 
 suspend fun communityExample() {
@@ -73,14 +77,18 @@ suspend fun communityExample() {
     println()
     val post = client.community.post(
         authorization = poster,
-        text = CommunityPostText.orThrow("Hello, World!"),
+        payload = CommunityPostPayload(
+            rich = CommunityPostRichPayload.orThrow("Hello, World!"),
+        ),
     ).orThrow()
     println("=== Post ===")
     println(post)
     println()
     val secondPost = client.community.post(
         authorization = poster,
-        text = CommunityPostText.orThrow("Hello, Paging!"),
+        payload = CommunityPostPayload(
+            rich = CommunityPostRichPayload.orThrow("Hello, Paging!"),
+        ),
     ).orThrow()
     println("=== Second Post ===")
     println(secondPost)
@@ -134,11 +142,11 @@ suspend fun communityExample() {
     println("=== After Delete ===")
     println(afterDelete)
     println()
-    val editText = CommunityPostText.orThrow("edited")
+    val editText = CommunityPostRichPayload.orThrow("edited")
     val edit = client.community.edit(
         authorization = poster,
         id = selfPosts.data.last().id,
-        text = Field(editText),
+        rich = Field(editText),
     ).orThrow()
     println("=== Edit ===")
     println(edit)
@@ -147,15 +155,20 @@ suspend fun communityExample() {
         authorization = poster,
         cursorId = null,
     ).orThrow()
-    require(afterEdit.data.first().text == editText)
+    require(afterEdit.data.first().rich.markdown == editText.markdown)
     require(afterEdit.data.first().edited)
     println("=== After Edit ===")
     println(afterEdit)
     println()
     val reply = client.community.post(
         authorization = viewerAllowed,
-        text = CommunityPostText.orThrow("reply!"),
-        replyTo = afterEdit.data.first().descriptor,
+        payload = CommunityPostPayload(
+            rich = CommunityPostRichPayload.orThrow("reply!"),
+            replyTo = CommunityPostPayload.ReplyTo(
+                post = afterEdit.data.first().descriptor,
+                continueThread = false,
+            ),
+        ),
     ).orThrow()
     println("=== Reply ===")
     println(reply)
@@ -200,8 +213,13 @@ suspend fun communityExample() {
     communityGetExample(poster)
     val thread = client.community.post(
         authorization = viewerAllowed,
-        text = CommunityPostText.orThrow("thread!"),
-        replyTo = getReply.data.first().descriptor,
+        payload = CommunityPostPayload(
+            rich = CommunityPostRichPayload.orThrow("thread!"),
+            replyTo = CommunityPostPayload.ReplyTo(
+                post = getReply.data.first().descriptor,
+                continueThread = false,
+            ),
+        ),
     ).orThrow()
     println("=== Thread ===")
     println(thread)
@@ -217,6 +235,7 @@ suspend fun communityExample() {
     println(afterThread.replies)
     println()
     communityContinueThreadExample()
+    communityEntitiesExample()
 }
 
 suspend fun communityFromExample(
@@ -305,25 +324,49 @@ suspend fun communityContinueThreadExample() {
     println()
     val firstPost = client.community.post(
         authorization = poster,
-        text = CommunityPostText.orThrow("First post"),
-    ).orThrow()
+        payload = CommunityPostPayload(
+            rich = CommunityPostRichPayload.orThrow("First post"),
+        ),
+    ).orThrow().descriptor
     println("=== First post ===")
     println(firstPost)
     println()
     val unexpectedPost = client.community.post(
         authorization = poster,
-        text = CommunityPostText.orThrow("Unexpected post"),
-        replyTo = firstPost,
-    ).orThrow()
+        payload = CommunityPostPayload(
+            rich = CommunityPostRichPayload.orThrow("Unexpected post"),
+            replyTo = CommunityPostPayload.ReplyTo(
+                post = firstPost,
+                continueThread = false,
+            ),
+        ),
+    ).orThrow().descriptor
     println("=== Unexpected post ===")
     println(unexpectedPost)
     println()
+    val unexpectedPost2 = client.community.post(
+        authorization = poster,
+        payload = CommunityPostPayload(
+            rich = CommunityPostRichPayload.orThrow("Unexpected post 2"),
+            replyTo = CommunityPostPayload.ReplyTo(
+                post = unexpectedPost,
+                continueThread = false,
+            ),
+        ),
+    ).orThrow().descriptor
+    println("=== Unexpected post 2 ===")
+    println(unexpectedPost2)
+    println()
     val continueThread = client.community.post(
         authorization = replier,
-        text = CommunityPostText.orThrow("Continue thread"),
-        replyTo = firstPost,
-        continueThread = true,
-    ).orThrow()
+        payload = CommunityPostPayload(
+            rich = CommunityPostRichPayload.orThrow("Continue thread"),
+            replyTo = CommunityPostPayload.ReplyTo(
+                post = firstPost,
+                continueThread = true,
+            ),
+        ),
+    ).orThrow().descriptor
     println("=== Continue thread ===")
     println(continueThread)
     println()
@@ -334,5 +377,70 @@ suspend fun communityContinueThreadExample() {
     println("=== Continue thread details ===")
     println(continueThreadDetails)
     println()
-    require(continueThreadDetails.upstream.last().descriptor == unexpectedPost)
+    require(continueThreadDetails.upstream.last().descriptor == unexpectedPost2)
+}
+
+suspend fun communityEntitiesExample() {
+    println("=== Community Entities Example ===")
+    val poster = client.auth.generate(
+        nickname = Nickname.orThrow("poster"),
+        description = UserDescription.orThrow("omit"),
+        interests = InterestList.Empty,
+        avatar = null,
+        socialLink = null,
+    ).orThrow()
+    println("=== Generate poster ===")
+    println(poster)
+    println()
+    val replier = client.auth.generate(
+        nickname = Nickname.orThrow("replier"),
+        description = UserDescription.orThrow("omit"),
+        interests = InterestList.Empty,
+        avatar = null,
+        socialLink = null,
+    ).orThrow()
+    println("=== Generate replier ===")
+    println(replier)
+    println()
+    val entities = mapOf(
+        RichEntityId(0) to RichPayload.Mention(replier.id),
+    )
+    val postPayload = CommunityPostPayload(
+        rich = CommunityPostRichPayload.orThrow(
+            markdown = "Entities example ![](friendly://entity?id=0)",
+            entities = entities,
+        ),
+    )
+    val postFailure = client.community.post(
+        authorization = poster,
+        payload = postPayload,
+    )
+    println("=== Post Failure ===")
+    println(postFailure)
+    println()
+    require(postFailure is FriendlyCommunityClient.PostResult.EntityNotAllowed)
+    val posterRequest = client.friends.request(
+        authorization = poster,
+        userId = replier.id,
+        userAccessHash = replier.accessHash,
+    ).orThrow()
+    println("=== Poster Request Success ===")
+    println(posterRequest)
+    println()
+    val replierRequest = client.friends.request(
+        authorization = replier,
+        userId = poster.id,
+        userAccessHash = poster.accessHash,
+    ).orThrow()
+    println("=== Replier Request Success ===")
+    println(replierRequest)
+    println()
+    val post = client.community.post(
+        authorization = poster,
+        payload = postPayload,
+    ).orThrow()
+    println("=== Post Success ===")
+    println(post)
+    println()
+    require(post.rich.entities.isNotEmpty())
 }
