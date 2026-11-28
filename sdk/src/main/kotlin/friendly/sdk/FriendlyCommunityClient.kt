@@ -419,7 +419,7 @@ public class FriendlyCommunityClient(
         public data object NotFound : EditResult {
             override fun orThrow(): Nothing = error("$this")
         }
-        public data object Success : EditResult {
+        public data class Ok(val details: CommunityPostDetails) : EditResult {
             override fun orThrow() {}
         }
     }
@@ -443,12 +443,13 @@ public class FriendlyCommunityClient(
             is ServerError -> return EditResult.ServerError
             is Success -> request.response
         }
-        return when (response.status) {
-            OK -> EditResult.Success
-            Unauthorized -> EditResult.Unauthorized
-            NotFound -> EditResult.NotFound
+        val responseBody = when (response.status) {
+            OK -> response.body<CommunityPostDetailsSerializable.Plain>()
+            Unauthorized -> return EditResult.Unauthorized
+            NotFound -> return EditResult.NotFound
             else -> error("Unknown status code")
         }
+        return EditResult.Ok(responseBody.typed())
     }
 
     public sealed interface DeleteResult {
