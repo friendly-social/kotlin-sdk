@@ -281,7 +281,7 @@ suspend fun activityMentionExample() {
     println(delete)
     println()
     val deletedActivity = client.activity.list(
-        authorization = poster,
+        authorization = viewer,
         cursorId = null,
     ).orThrow()
     require(deletedActivity.data.size == initialSize - 1)
