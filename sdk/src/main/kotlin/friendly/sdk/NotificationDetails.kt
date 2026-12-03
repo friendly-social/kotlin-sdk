@@ -5,17 +5,26 @@ public sealed interface NotificationDetails {
 
     public data class NewRequest(val from: UserDetails, val isMutual: Boolean) :
         NotificationDetails {
-        override fun serializable(): NotificationDetailsSerializable =
+        @Suppress("ktlint:standard:max-line-length")
+        override fun serializable(): NotificationDetailsSerializable.NewRequest =
             NotificationDetailsSerializable.NewRequest(
                 from = from.serializable(),
                 isMutual = isMutual,
             )
     }
 
-    public data class NewReply(val post: CommunityPostDetails) :
+    public data class NewReply(val post: CommunityPostDetails.Plain) :
         NotificationDetails {
-        override fun serializable(): NotificationDetailsSerializable =
+        override fun serializable(): NotificationDetailsSerializable.NewReply =
             NotificationDetailsSerializable.NewReply(
+                post = post.serializable(),
+            )
+    }
+
+    public data class Mention(val post: CommunityPostDetails.Plain) :
+        NotificationDetails {
+        override fun serializable(): NotificationDetailsSerializable.Mention =
+            NotificationDetailsSerializable.Mention(
                 post = post.serializable(),
             )
     }

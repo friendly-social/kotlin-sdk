@@ -20,12 +20,13 @@ public sealed interface ActivityDetailsSerializable {
         override val isRead: Boolean,
         val post: CommunityPostDetailsSerializable.Plain,
     ) : ActivityDetailsSerializable {
-        override fun typed(): ActivityDetails = ActivityDetails.NewReply(
-            id = id.typed(),
-            instant = instant,
-            isRead = isRead,
-            post = post.typed(),
-        )
+        override fun typed(): ActivityDetails.NewReply =
+            ActivityDetails.NewReply(
+                id = id.typed(),
+                instant = instant,
+                isRead = isRead,
+                post = post.typed(),
+            )
     }
 
     @Serializable
@@ -37,13 +38,14 @@ public sealed interface ActivityDetailsSerializable {
         val post: CommunityPostDetailsSerializable,
         val commonDenominator: CommunityPostDetailsSerializable,
     ) : ActivityDetailsSerializable {
-        override fun typed(): ActivityDetails = ActivityDetails.IndirectReplies(
-            id = id.typed(),
-            instant = instant,
-            isRead = isRead,
-            post = post.typed(),
-            commonDenominator = commonDenominator.typed(),
-        )
+        override fun typed(): ActivityDetails.IndirectReplies =
+            ActivityDetails.IndirectReplies(
+                id = id.typed(),
+                instant = instant,
+                isRead = isRead,
+                post = post.typed(),
+                commonDenominator = commonDenominator.typed(),
+            )
     }
 
     @Serializable
@@ -55,12 +57,29 @@ public sealed interface ActivityDetailsSerializable {
         public val from: UserDetailsSerializable,
         public val isMutual: Boolean,
     ) : ActivityDetailsSerializable {
-        override fun typed(): ActivityDetails = ActivityDetails.NewRequest(
+        override fun typed(): ActivityDetails.NewRequest =
+            ActivityDetails.NewRequest(
+                id = id.typed(),
+                instant = instant,
+                isRead = isRead,
+                from = from.typed(),
+                isMutual = isMutual,
+            )
+    }
+
+    @Serializable
+    @SerialName("mention")
+    public data class Mention(
+        override val id: ActivityIdSerializable,
+        override val instant: Instant,
+        override val isRead: Boolean,
+        val post: CommunityPostDetailsSerializable.Plain,
+    ) : ActivityDetailsSerializable {
+        override fun typed(): ActivityDetails.Mention = ActivityDetails.Mention(
             id = id.typed(),
             instant = instant,
             isRead = isRead,
-            from = from.typed(),
-            isMutual = isMutual,
+            post = post.typed(),
         )
     }
 }

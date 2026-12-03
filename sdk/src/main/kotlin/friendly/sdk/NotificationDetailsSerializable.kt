@@ -22,10 +22,22 @@ public sealed interface NotificationDetailsSerializable {
 
     @Serializable
     @SerialName("new_reply")
-    public data class NewReply(val post: CommunityPostDetailsSerializable) :
-        NotificationDetailsSerializable {
-        override fun typed(): NotificationDetails =
+    public data class NewReply(
+        val post: CommunityPostDetailsSerializable.Plain,
+    ) : NotificationDetailsSerializable {
+        override fun typed(): NotificationDetails.NewReply =
             NotificationDetails.NewReply(
+                post = post.typed(),
+            )
+    }
+
+    @Serializable
+    @SerialName("mention")
+    public data class Mention(
+        val post: CommunityPostDetailsSerializable.Plain,
+    ) : NotificationDetailsSerializable {
+        override fun typed(): NotificationDetails.Mention =
+            NotificationDetails.Mention(
                 post = post.typed(),
             )
     }
