@@ -146,7 +146,11 @@ public class FriendlyAuthClient(
     }
 
     @Serializable
-    private data class EmailRequestBody(val email: EmailSerializable)
+    private data class EmailRequestBody(
+        val email: EmailSerializable,
+        val permission: TokenPermissionSerializable =
+            TokenPermission.Write.serializable(),
+    )
 
     public sealed interface EmailResult {
         public fun orThrow()
@@ -168,9 +172,13 @@ public class FriendlyAuthClient(
     public suspend fun email(
         email: Email,
         localeCode: LocaleCode,
+        permission: TokenPermission = Write,
     ): EmailResult {
         val endpoint = endpoint / "email"
-        val requestBody = EmailRequestBody(email.serializable())
+        val requestBody = EmailRequestBody(
+            email = email.serializable(),
+            permission = permission.serializable(),
+        )
         val request = httpClient.safeHttpRequest(endpoint.string) {
             method = Post
             localeCode(localeCode)
@@ -192,6 +200,8 @@ public class FriendlyAuthClient(
     private class LoginRequestBody(
         val email: EmailSerializable,
         val code: LoginCodeSerializable,
+        val permission: TokenPermissionSerializable =
+            TokenPermission.Write.serializable(),
     )
 
     @Serializable
@@ -219,11 +229,16 @@ public class FriendlyAuthClient(
         }
     }
 
-    public suspend fun login(email: Email, code: LoginCode): LoginResult {
+    public suspend fun login(
+        email: Email,
+        code: LoginCode,
+        permission: TokenPermission = Write,
+    ): LoginResult {
         val endpoint = endpoint / "login"
         val requestBody = LoginRequestBody(
             email = email.serializable(),
             code = code.serializable(),
+            permission = permission.serializable(),
         )
         val request = httpClient.safeHttpRequest(endpoint.string) {
             method = Post
