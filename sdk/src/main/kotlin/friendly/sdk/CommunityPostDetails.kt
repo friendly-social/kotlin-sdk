@@ -6,6 +6,7 @@ public sealed interface CommunityPostDetails {
     public val id: CommunityPostId
     public val accessHash: CommunityPostAccessHash
     public val instant: Instant
+    public val private: Boolean
     public val replyPreviews: List<UserDetails>
     public val newUnreadId: CommunityPostId?
 
@@ -18,6 +19,7 @@ public sealed interface CommunityPostDetails {
         override val id: CommunityPostId,
         override val accessHash: CommunityPostAccessHash,
         override val instant: Instant,
+        override val private: Boolean,
         override val replyPreviews: List<UserDetails>,
         override val newUnreadId: CommunityPostId?,
         val rich: RichDetails,
@@ -30,6 +32,7 @@ public sealed interface CommunityPostDetails {
                 id = id.serializable(),
                 accessHash = accessHash.serializable(),
                 instant = instant,
+                private = private,
                 replyPreviews = replyPreviews.map { preview ->
                     preview.serializable()
                 },
@@ -44,6 +47,7 @@ public sealed interface CommunityPostDetails {
         override val id: CommunityPostId,
         override val accessHash: CommunityPostAccessHash,
         override val instant: Instant,
+        override val private: Boolean,
         override val replyPreviews: List<UserDetails>,
         override val newUnreadId: CommunityPostId?,
     ) : CommunityPostDetails {
@@ -52,6 +56,7 @@ public sealed interface CommunityPostDetails {
                 id = id.serializable(),
                 accessHash = accessHash.serializable(),
                 instant = instant,
+                private = private,
                 replyPreviews = replyPreviews.map { preview ->
                     preview.serializable()
                 },

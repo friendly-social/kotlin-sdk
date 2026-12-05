@@ -3,11 +3,13 @@ package friendly.sdk
 public data class CommunityPostPayload(
     val rich: CommunityPostRichPayload,
     val replyTo: ReplyTo? = null,
+    val private: Boolean = false,
 ) {
     public fun serializable(): CommunityPostPayloadSerializable =
         CommunityPostPayloadSerializable(
             rich = rich.serializable(),
             replyTo = replyTo?.serializable(),
+            private = private,
         )
 
     public data class ReplyTo(
@@ -30,5 +32,33 @@ public data class CommunityPostPayload(
                 post = post.serializable(),
                 continueThread = continueThread,
             )
+    }
+
+    public sealed interface Of {
+        public data class Fail(val message: String) : Of
+        public data class Ok(val payload: CommunityPostPayload) : Of
+    }
+
+    public companion object {
+        public fun of(
+            rich: CommunityPostRichPayload,
+            replyTo: ReplyTo? = null,
+            private: Boolean = false,
+        ): Of {
+            if (private && replyTo != null) {
+                return Of.Fail("Can't make replies private")
+            }
+            val payload = CommunityPostPayload(rich, replyTo, private)
+            return Of.Ok(payload)
+        }
+
+        public fun orThrow(
+            rich: CommunityPostRichPayload,
+            replyTo: ReplyTo? = null,
+            private: Boolean = false,
+        ): CommunityPostPayload = when (val of = of(rich, replyTo, private)) {
+            is Fail -> error(of.message)
+            is Ok -> of.payload
+        }
     }
 }

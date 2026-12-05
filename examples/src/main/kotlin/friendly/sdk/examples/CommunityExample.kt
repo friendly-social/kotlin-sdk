@@ -236,6 +236,7 @@ suspend fun communityExample() {
     println()
     communityContinueThreadExample()
     communityEntitiesExample()
+    communityPrivateExample()
 }
 
 suspend fun communityFromExample(
@@ -443,4 +444,108 @@ suspend fun communityEntitiesExample() {
     println(post)
     println()
     require(post.rich.entities.isNotEmpty())
+}
+
+suspend fun communityPrivateExample() {
+    val poster = client.auth.generate(
+        nickname = Nickname.orThrow("I'm tired of thinking about test names"),
+        description = UserDescription.orThrow("GTA VI"),
+        interests = InterestList.Empty,
+        avatar = null,
+        socialLink = null,
+    ).orThrow()
+    println("=== Authorization Poster ===")
+    println(poster)
+    println()
+    val viewerAllowed = client.auth.generate(
+        nickname = Nickname.orThrow("viewerAllowed"),
+        description = UserDescription.orThrow("Phronology hater"),
+        interests = InterestList.Empty,
+        avatar = null,
+        socialLink = null,
+    ).orThrow()
+    println("=== Authorization Viewer Allowed ===")
+    println(viewerAllowed)
+    println()
+    val viewerForbidden = client.auth.generate(
+        nickname = Nickname.orThrow("viewerForbidden"),
+        description = UserDescription.orThrow("I am not sure who I am"),
+        interests = InterestList.Empty,
+        avatar = null,
+        socialLink = null,
+    ).orThrow()
+    println("=== Authorization Viewer Forbidden ===")
+    println(viewerForbidden)
+    println()
+    val addFriendFirst = client.friends.request(
+        authorization = poster,
+        userId = viewerAllowed.id,
+        userAccessHash = viewerAllowed.accessHash,
+    ).orThrow()
+    println("=== Add Friend First ===")
+    println(addFriendFirst)
+    println()
+    val addFriendBack = client.friends.request(
+        authorization = viewerAllowed,
+        userId = poster.id,
+        userAccessHash = poster.accessHash,
+    ).orThrow()
+    println("=== Add Friend Back ===")
+    println(addFriendBack)
+    println()
+    val addFriendForbidden = client.friends.request(
+        authorization = poster,
+        userId = viewerForbidden.id,
+        userAccessHash = viewerForbidden.accessHash,
+    ).orThrow()
+    println("=== Add Friend Forbidden ===")
+    println(addFriendForbidden)
+    println()
+    val addFriendForbiddenBack = client.friends.request(
+        authorization = viewerForbidden,
+        userId = poster.id,
+        userAccessHash = poster.accessHash,
+    ).orThrow()
+    println("=== Add Friend Forbidden Back ===")
+    println(addFriendForbiddenBack)
+    println()
+    val payload = CommunityPostRichPayload.orThrow(
+        markdown = "Hello, World! ![](friendly://entity?id=0)",
+        entities = mapOf(
+            RichEntityId(0) to RichPayload.Mention(userId = viewerAllowed.id),
+        ),
+    )
+    val post = client.community.post(
+        authorization = poster,
+        payload = CommunityPostPayload(
+            rich = payload,
+            private = true,
+        ),
+    ).orThrow()
+    println("=== Post ===")
+    println(post)
+    println()
+    val selfPosts = client.community.list(
+        authorization = poster,
+        cursorId = null,
+    ).orThrow()
+    println("=== Self posts ===")
+    println(selfPosts)
+    require(selfPosts.data.size == 1)
+    val allowedPosts = client.community.list(
+        authorization = viewerAllowed,
+        cursorId = null,
+    ).orThrow()
+    println("=== Allowed posts ===")
+    println(allowedPosts)
+    println()
+    require(allowedPosts.data.size == 1)
+    val forbiddenPosts = client.community.list(
+        authorization = viewerForbidden,
+        cursorId = null,
+    ).orThrow()
+    println("=== Forbidden posts ===")
+    println(forbiddenPosts)
+    println()
+    require(forbiddenPosts.data.isEmpty())
 }
