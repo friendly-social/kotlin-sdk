@@ -13,6 +13,7 @@ public data class UserDetailsSerializable(
     val socialLink: SocialLinkSerializable?,
     val email: EmailSerializable?,
     val friendship: FriendshipSerializable,
+    val isFrozen: Boolean,
 ) {
     public fun typed(): UserDetails = UserDetails(
         id = id.typed(),
@@ -24,5 +25,6 @@ public data class UserDetailsSerializable(
         socialLink = socialLink?.typed(),
         email = email?.typed(),
         friendship = friendship.typed(),
+        isFrozen = isFrozen,
     )
 }

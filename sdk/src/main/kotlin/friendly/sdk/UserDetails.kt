@@ -10,6 +10,7 @@ public data class UserDetails(
     val socialLink: SocialLink?,
     val email: Email?,
     val friendship: Friendship,
+    val isFrozen: Boolean,
 ) {
     public val descriptor: UserDescriptor
         get() = UserDescriptor(id, accessHash)
@@ -25,5 +26,6 @@ public data class UserDetails(
             socialLink = socialLink?.serializable(),
             email = email?.serializable(),
             friendship = friendship.serializable(),
+            isFrozen = isFrozen,
         )
 }

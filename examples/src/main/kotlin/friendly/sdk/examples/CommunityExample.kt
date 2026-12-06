@@ -548,4 +548,19 @@ suspend fun communityPrivateExample() {
     println(forbiddenPosts)
     println()
     require(forbiddenPosts.data.isEmpty())
+    val delete = client.community.delete(
+        authorization = poster,
+        id = selfPosts.data.first().id,
+    ).orThrow()
+    println("=== Delete ===")
+    println(delete)
+    println()
+    val allowedPostsAfterDelete = client.community.list(
+        authorization = viewerAllowed,
+        cursorId = null,
+    ).orThrow()
+    println("=== Allowed posts after delete ===")
+    println(allowedPostsAfterDelete)
+    println()
+    require(allowedPostsAfterDelete.data.isEmpty())
 }
