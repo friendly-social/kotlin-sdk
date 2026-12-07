@@ -1,5 +1,3 @@
-import com.vanniktech.maven.publish.SonatypeHost
-
 plugins {
     alias(libs.plugins.maven.publish)
     alias(libs.plugins.kotlin)
@@ -31,15 +29,16 @@ kotlin {
 
 dependencies {
     api(libs.ktor.client.core)
-    api(libs.ktor.client.cio)
-    api(libs.ktor.client.content.negotiation)
-    api(libs.ktor.client.serialization.json)
+    implementation(libs.ktor.client.cio)
+    implementation(libs.ktor.client.content.negotiation)
+    implementation(libs.ktor.client.serialization.json)
+    implementation(libs.ktor.client.serialization.cbor)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.commonmark)
 }
 
 mavenPublishing {
-    publishToMavenCentral(SonatypeHost.CENTRAL_PORTAL, automaticRelease = true)
+    publishToMavenCentral(automaticRelease = true)
 
     pom {
         name = "friendly"

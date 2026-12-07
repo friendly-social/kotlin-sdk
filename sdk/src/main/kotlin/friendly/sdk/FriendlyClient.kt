@@ -7,19 +7,24 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.serialization.kotlinx.cbor.cbor
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.cbor.Cbor
 import kotlinx.serialization.json.Json
 
 public class FriendlyClient(
     private val endpoint: FriendlyEndpoint,
     httpClient: HttpClient = HttpClient(CIO),
 ) {
+    @OptIn(ExperimentalSerializationApi::class)
     private val httpClient = httpClient.config {
         install(ContentNegotiation) {
             json(Json { ignoreUnknownKeys = true })
+            cbor(Cbor { ignoreUnknownKeys = true })
         }
         defaultRequest {
-            contentType(ContentType.Application.Json)
+            contentType(ContentType.Application.Cbor)
             compatible()
         }
     }

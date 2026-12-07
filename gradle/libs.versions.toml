@@ -1,13 +1,14 @@
 [versions]
 
-kotlin = "2.4.10"
-ktor = "3.3.0"
+kotlin = "2.5.0"
+ktor = "3.6.2"
 kotlinx-serialization = "1.11.0"
-ktlint = "13.0.0"
-slf4j = "2.0.17"
-friendly = "2026.4.18"
-maven-publish = "0.29.0"
-commonmark = "0.32.0"
+ktlint = "14.2.0"
+slf4j = "2.0.20"
+friendly = "2026.4.19"
+maven-publish = "0.37.0"
+commonmark = "0.33.0"
+
 
 [libraries]
 
@@ -17,6 +18,7 @@ ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
 ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-client-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+ktor-client-serialization-cbor = { module = "io.ktor:ktor-serialization-kotlinx-cbor", version.ref = "ktor" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
 
