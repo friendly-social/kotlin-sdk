@@ -32,7 +32,7 @@ dependencies {
     implementation(libs.ktor.client.cio)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.client.serialization.json)
-    implementation(libs.ktor.client.serialization.cbor)
+    implementation(libs.jackson.cbor)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.commonmark)
 }
