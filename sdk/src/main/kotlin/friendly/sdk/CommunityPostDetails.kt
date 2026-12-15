@@ -8,7 +8,6 @@ public sealed interface CommunityPostDetails {
     public val instant: Instant
     public val private: Boolean
     public val replyPreviews: List<UserDetails>
-    public val sharedBy: List<UserDetails>
     public val newUnreadId: CommunityPostId?
 
     public val descriptor: CommunityPostDescriptor get() =
@@ -22,8 +21,8 @@ public sealed interface CommunityPostDetails {
         override val instant: Instant,
         override val private: Boolean,
         override val replyPreviews: List<UserDetails>,
-        override val sharedBy: List<UserDetails>,
         override val newUnreadId: CommunityPostId?,
+        val sharedBy: List<UserDetails>,
         val rich: RichDetails,
         val owner: UserDetails,
         val edited: Boolean,
@@ -54,7 +53,6 @@ public sealed interface CommunityPostDetails {
         override val instant: Instant,
         override val private: Boolean,
         override val replyPreviews: List<UserDetails>,
-        override val sharedBy: List<UserDetails>,
         override val newUnreadId: CommunityPostId?,
     ) : CommunityPostDetails {
         override fun serializable(): CommunityPostDetailsSerializable.Deleted =
@@ -65,9 +63,6 @@ public sealed interface CommunityPostDetails {
                 private = private,
                 replyPreviews = replyPreviews.map { preview ->
                     preview.serializable()
-                },
-                sharedBy = sharedBy.map { user ->
-                    user.serializable()
                 },
                 newUnreadId = newUnreadId?.serializable(),
             )
