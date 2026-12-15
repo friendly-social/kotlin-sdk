@@ -237,6 +237,7 @@ suspend fun communityExample() {
     communityContinueThreadExample()
     communityEntitiesExample()
     communityPrivateExample()
+    communityShareExample()
 }
 
 suspend fun communityFromExample(
@@ -563,4 +564,107 @@ suspend fun communityPrivateExample() {
     println(allowedPostsAfterDelete)
     println()
     require(allowedPostsAfterDelete.data.isEmpty())
+}
+
+suspend fun communityShareExample() {
+    val poster = client.auth.generate(
+        nickname = Nickname.orThrow("I'm tired of thinking about test names"),
+        description = UserDescription.orThrow("GTA VI"),
+        interests = InterestList.Empty,
+        avatar = null,
+        socialLink = null,
+    ).orThrow()
+    println("=== Authorization Poster ===")
+    println(poster)
+    println()
+    val sharer = client.auth.generate(
+        nickname = Nickname.orThrow("sharer"),
+        description = UserDescription.orThrow("Phronology hater"),
+        interests = InterestList.Empty,
+        avatar = null,
+        socialLink = null,
+    ).orThrow()
+    println("=== Authorization Sharer ===")
+    println(sharer)
+    println()
+    val viewer = client.auth.generate(
+        nickname = Nickname.orThrow("viewer"),
+        description = UserDescription.orThrow("I am not sure who I am"),
+        interests = InterestList.Empty,
+        avatar = null,
+        socialLink = null,
+    ).orThrow()
+    println("=== Authorization Viewer ===")
+    println(viewer)
+    println()
+    makeFriends(poster, sharer)
+    makeFriends(sharer, viewer)
+    val payload = CommunityPostRichPayload.orThrow(
+        markdown = "Hello, World!",
+    )
+    val privatePost = client.community.post(
+        authorization = poster,
+        payload = CommunityPostPayload(
+            rich = payload,
+            private = true,
+        ),
+    ).orThrow()
+    println("=== Private post ===")
+    println(privatePost)
+    println()
+    val privateShare = client.community.share(
+        authorization = sharer,
+        post = privatePost.descriptor,
+    )
+    println("=== Private share ===")
+    println(privateShare)
+    println()
+    require(privateShare is FriendlyCommunityClient.ShareResult.Forbidden)
+    val post = client.community.post(
+        authorization = poster,
+        payload = CommunityPostPayload(payload),
+    ).orThrow()
+    println("=== Post ===")
+    println(post)
+    println()
+    val noPostsBeforeShare = client.community.list(
+        authorization = viewer,
+        cursorId = null,
+    ).orThrow()
+    println("=== No posts before share ===")
+    println(noPostsBeforeShare)
+    println()
+    require(noPostsBeforeShare.data.isEmpty())
+    val share = client.community.share(
+        authorization = sharer,
+        post = post.descriptor,
+    ).orThrow()
+    println("=== Share ===")
+    println(share)
+    println()
+    val postsAfterShare = client.community.list(
+        authorization = viewer,
+        cursorId = null,
+    ).orThrow()
+    println("=== Posts after share ===")
+    println(postsAfterShare)
+    println()
+    require(postsAfterShare.data.isNotEmpty())
+    require(postsAfterShare.data.first().sharedBy.single().id == sharer.id)
+}
+
+private suspend fun makeFriends(
+    authorization1: Authorization,
+    authorization2: Authorization,
+) {
+    client.friends.request(
+        authorization = authorization1,
+        userId = authorization2.id,
+        userAccessHash = authorization2.accessHash,
+    ).orThrow()
+    client.friends.request(
+        authorization = authorization2,
+        userId = authorization1.id,
+        userAccessHash = authorization1.accessHash,
+    ).orThrow()
 }

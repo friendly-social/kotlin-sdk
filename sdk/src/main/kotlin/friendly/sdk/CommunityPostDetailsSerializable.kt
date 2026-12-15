@@ -11,6 +11,7 @@ public sealed interface CommunityPostDetailsSerializable {
     public val instant: Instant
     public val private: Boolean
     public val replyPreviews: List<UserDetailsSerializable>
+    public val sharedBy: List<UserDetailsSerializable>
     public val newUnreadId: CommunityPostIdSerializable?
 
     public fun typed(): CommunityPostDetails
@@ -23,6 +24,7 @@ public sealed interface CommunityPostDetailsSerializable {
         override val instant: Instant,
         override val private: Boolean,
         override val replyPreviews: List<UserDetailsSerializable>,
+        override val sharedBy: List<UserDetailsSerializable>,
         override val newUnreadId: CommunityPostIdSerializable?,
         val rich: RichDetailsSerializable,
         val owner: UserDetailsSerializable,
@@ -36,6 +38,9 @@ public sealed interface CommunityPostDetailsSerializable {
                 private = private,
                 replyPreviews = replyPreviews.map { preview ->
                     preview.typed()
+                },
+                sharedBy = sharedBy.map { user ->
+                    user.typed()
                 },
                 newUnreadId = newUnreadId?.typed(),
                 rich = rich.typed(),
@@ -52,6 +57,7 @@ public sealed interface CommunityPostDetailsSerializable {
         override val instant: Instant,
         override val private: Boolean,
         override val replyPreviews: List<UserDetailsSerializable>,
+        override val sharedBy: List<UserDetailsSerializable>,
         override val newUnreadId: CommunityPostIdSerializable?,
     ) : CommunityPostDetailsSerializable {
         override fun typed(): CommunityPostDetails.Deleted =
@@ -62,6 +68,9 @@ public sealed interface CommunityPostDetailsSerializable {
                 private = private,
                 replyPreviews = replyPreviews.map { preview ->
                     preview.typed()
+                },
+                sharedBy = sharedBy.map { user ->
+                    user.typed()
                 },
                 newUnreadId = newUnreadId?.typed(),
             )
