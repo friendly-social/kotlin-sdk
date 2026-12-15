@@ -60,6 +60,51 @@ public class FriendlyCommunityClient(
         }
     }
 
+    public sealed interface UnshareResult {
+        public fun orThrow()
+
+        public data class IOError(val cause: Exception) : UnshareResult {
+            override fun orThrow(): Nothing = error("$this")
+        }
+        public data object ServerError : UnshareResult {
+            override fun orThrow(): Nothing = error("$this")
+        }
+        public data object Unauthorized : UnshareResult {
+            override fun orThrow(): Nothing = error("$this")
+        }
+        public data object NotFound : UnshareResult {
+            override fun orThrow(): Nothing = error("$this")
+        }
+        public data object Ok : UnshareResult {
+            override fun orThrow() {}
+        }
+    }
+
+    public suspend fun unshare(
+        authorization: Authorization,
+        post: CommunityPostDescriptor,
+    ): UnshareResult {
+        val endpoint = endpoint /
+            post.id.long.toString() /
+            post.accessHash.string /
+            "unshare"
+        val request = httpClient.safeHttpRequest(endpoint.string) {
+            method = Post
+            authorization(authorization)
+        }
+        val response = when (request) {
+            is IOError -> return UnshareResult.IOError(request.cause)
+            is ServerError -> return UnshareResult.ServerError
+            is Success -> request.response
+        }
+        return when (response.status) {
+            NotFound -> UnshareResult.NotFound
+            Unauthorized -> UnshareResult.Unauthorized
+            OK -> UnshareResult.Ok
+            else -> error("Unknown status code")
+        }
+    }
+
     public sealed interface PostResult {
         public fun orThrow(): CommunityPostDetails.Plain
 
